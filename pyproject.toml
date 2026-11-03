@@ -1,24 +1,28 @@
-[build-system]
-requires = ["setuptools>=61.0"]
-build-backend = "setuptools.build_meta"
-
 [project]
 name = "learn-langchain"
 version = "1.0.0"
-description = "Production-grade LangChain multi-model agent orchestration masterclass & LCEL engine."
+description = "Starter service for the learn-langchain guide: chat models, prompts, LCEL chains, parsers and streaming behind FastAPI"
 readme = "README.md"
-requires-python = ">=3.11"
 license = { text = "MIT" }
-authors = [{ name = "Manthan Ank" }]
+requires-python = ">=3.12"
+authors = [{ name = "Manthan Ankolekar" }]
 dependencies = [
-    "pydantic>=2.7.0",
-]
-
-[project.optional-dependencies]
-test = [
-    "pytest>=8.0.0",
+    "langchain>=1.4,<2",
+    "langchain-core>=1.7,<2",
+    "fastapi>=0.162,<1",
+    "uvicorn>=0.54,<1",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"examples/*.py" = ["E402"]
