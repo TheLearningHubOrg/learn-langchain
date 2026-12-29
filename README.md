@@ -1937,7 +1937,7 @@ def refund(order_id: int, reason: Literal["damaged", "late", "other"]) -> str:
 print(refund.args)
 # {'order_id': {'description': 'The numeric order identifier.', 'title': 'Order Id', 'type': 'integer'},
 #  'reason': {'description': 'Why the customer wants a refund.', 'enum': ['damaged', 'late', 'other'], ...}}
-print(order_status.invoke({"order_id": 42}))   # 'shipped'
+print(order_status.invoke({"order_id": 42}))  # 'shipped'
 ```
 
 | Line / API | Role | What happens at runtime |
@@ -2001,12 +2001,12 @@ model = init_chat_model("openai:gpt-5-mini", temperature=0).bind_tools([order_st
 tools = {"order_status": order_status, "refund": refund}
 
 messages = [HumanMessage("Where is order 42? If it is late, refund it.")]
-for _ in range(5):                                  # hard cap on iterations
+for _ in range(5):  # hard cap on iterations
     ai = model.invoke(messages)
     messages.append(ai)
     if not ai.tool_calls:
         break
-    for call in ai.tool_calls:                      # {'name': ..., 'args': {...}, 'id': ..., 'type': 'tool_call'}
+    for call in ai.tool_calls:  # {'name': ..., 'args': {...}, 'id': ..., 'type': 'tool_call'}
         result = tools[call["name"]].invoke(call["args"])
         messages.append(ToolMessage(content=str(result), tool_call_id=call["id"]))
 print(messages[-1].text)
@@ -2173,11 +2173,11 @@ from app.chains import TicketLabel
 
 agent = create_agent("openai:gpt-5-mini", tools=[order_status], response_format=TicketLabel)
 state = agent.invoke({"messages": [("user", "Order 42 never arrived and I want my money back")]})
-state["structured_response"]   # TicketLabel(category='billing', urgency='normal')
+state["structured_response"]  # TicketLabel(category='billing', urgency='normal')
 
 # Pin the mechanism explicitly when you need to:
 create_agent("openai:gpt-5-mini", tools=[], response_format=ProviderStrategy(TicketLabel))  # native JSON schema mode
-create_agent("openai:gpt-5-mini", tools=[], response_format=ToolStrategy(TicketLabel))      # schema as a tool call
+create_agent("openai:gpt-5-mini", tools=[], response_format=ToolStrategy(TicketLabel))  # schema as a tool call
 ```
 
 | Strategy | Mechanism | When LangChain picks it | Trade-off |
@@ -2242,7 +2242,7 @@ def reject_empty(state: AgentState, runtime) -> None:
 @wrap_tool_call
 def audited(request, handler):
     audit.append(f"{request.tool_call['name']}({request.tool_call['args']})")
-    return handler(request)               # call the tool (or the next wrapper)
+    return handler(request)  # call the tool (or the next wrapper)
 
 
 @dynamic_prompt
@@ -2281,7 +2281,7 @@ config = {"configurable": {"thread_id": "ticket-1"}}
 
 paused = agent.invoke({"messages": [("user", "Order 42 arrived late, refund it")]}, config)
 request = paused["__interrupt__"][0].value["action_requests"][0]
-print(request["name"], request["args"])          # refund {'order_id': 42, 'reason': 'late'}
+print(request["name"], request["args"])  # refund {'order_id': 42, 'reason': 'late'}
 
 edited = {"type": "edit", "edited_action": {"name": "refund", "args": {"order_id": 42, "reason": "damaged"}}}
 resumed = agent.invoke(Command(resume={"decisions": [edited]}), config)
@@ -2341,7 +2341,7 @@ agent = create_agent(
     middleware=[
         ModelCallLimitMiddleware(run_limit=8, exit_behavior="end"),
         ToolCallLimitMiddleware(tool_name="refund", run_limit=1),
-        ModelFallbackMiddleware("anthropic:claude-haiku-4-5"),               # outer: switches model on error
+        ModelFallbackMiddleware("anthropic:claude-haiku-4-5"),  # outer: switches model on error
         ModelRetryMiddleware(max_retries=2, backoff_factor=2.0, on_failure="error"),  # inner: retries each model
     ],
 )
@@ -2451,9 +2451,9 @@ doc = Document(
 # With langchain-community installed (pip install langchain-community pypdf)
 from langchain_community.document_loaders import PyPDFLoader, TextLoader
 
-pages = PyPDFLoader("handbook.pdf").load()          # one Document per page, metadata has "page"
+pages = PyPDFLoader("handbook.pdf").load()  # one Document per page, metadata has "page"
 notes = TextLoader("notes.md", encoding="utf-8").load()
-for page in PyPDFLoader("big.pdf").lazy_load():     # streams pages instead of loading all at once
+for page in PyPDFLoader("big.pdf").lazy_load():  # streams pages instead of loading all at once
     ...
 ```
 
@@ -2502,10 +2502,10 @@ Chunk size is a retrieval-quality knob, not a constant. Start around 300-800 tok
 An embedding model maps text to a vector so that similar texts land close together. The `Embeddings` interface has two methods, `embed_documents(list[str])` and `embed_query(str)`, kept separate because some models embed queries and passages differently.
 
 ```python
-from langchain_openai import OpenAIEmbeddings          # pip install langchain-openai
+from langchain_openai import OpenAIEmbeddings  # pip install langchain-openai
 
 emb = OpenAIEmbeddings(model="text-embedding-3-small")
-vector = emb.embed_query("how long do refunds take?")   # list[float], 1536 dimensions for this model
+vector = emb.embed_query("how long do refunds take?")  # list[float], 1536 dimensions for this model
 ```
 
 The starter ships an offline implementation so the examples and tests need no key. It uses the hashing trick: each word increments one of 512 buckets, then the vector is normalised.
@@ -2556,14 +2556,14 @@ This captures shared words, not meaning: "refund" and "money back" are unrelated
 A vector store saves `(id, vector, document)` records and answers nearest-neighbour queries. All LangChain vector stores share the `VectorStore` interface, so swapping `InMemoryVectorStore` for pgvector or Qdrant changes one constructor, not the chain.
 
 ```python
-from langchain_core.vectorstores import InMemoryVectorStore   # needs numpy for similarity
+from langchain_core.vectorstores import InMemoryVectorStore  # needs numpy for similarity
 
 from app.retrieval import FAQ_DOCS, HashingEmbeddings
 
 store = InMemoryVectorStore(embedding=HashingEmbeddings())
-ids = store.add_documents(FAQ_DOCS + chunks)                 # returns the ids; pass ids=[...] to upsert
-store.similarity_search("how long do refunds take", k=2)    # [Document(billing.md ...), Document(handbook.md ...)]
-store.similarity_search_with_score("refund", k=3)           # scores [0.3, 0.27, 0.0]: cosine similarity
+ids = store.add_documents(FAQ_DOCS + chunks)  # returns the ids; pass ids=[...] to upsert
+store.similarity_search("how long do refunds take", k=2)  # [Document(billing.md ...), Document(handbook.md ...)]
+store.similarity_search_with_score("refund", k=3)  # scores [0.3, 0.27, 0.0]: cosine similarity
 store.similarity_search("settings", k=2, filter=lambda d: d.metadata["source"] == "account.md")
 store.delete(ids=ids[:1])
 ```
@@ -2648,7 +2648,7 @@ hybrid = RunnableParallel(
     vector=store.as_retriever(search_kwargs={"k": 4}),
     keyword=KeywordRetriever(docs=FAQ_DOCS + chunks, k=4),
 ) | RunnableLambda(rrf)
-hybrid.invoke("password reset login")   # the password article first: both rankers agree on it
+hybrid.invoke("password reset login")  # the password article first: both rankers agree on it
 ```
 
 ```mermaid
@@ -2700,8 +2700,8 @@ def rag_chain(model: Runnable, retriever: Runnable) -> Runnable:
 
 
 result = rag_chain(model, strict).invoke({"question": "How long do refunds take?"})
-result["answer"]                                   # 'Refunds take five business days [billing.md#refunds].'
-sorted({d.metadata["source"] for d in result["docs"]})   # ['billing.md', 'handbook.md']
+result["answer"]  # 'Refunds take five business days [billing.md#refunds].'
+sorted({d.metadata["source"] for d in result["docs"]})  # ['billing.md', 'handbook.md']
 ```
 
 | Step | Role | Why it is written this way |
@@ -2766,8 +2766,8 @@ from langgraph.checkpoint.memory import InMemorySaver
 agent = create_agent("openai:gpt-5-mini", tools=[], checkpointer=InMemorySaver())
 thread = {"configurable": {"thread_id": "user-42"}}
 agent.invoke({"messages": [("user", "My name is Ana.")]}, thread)
-agent.invoke({"messages": [("user", "What is my name?")]}, thread)     # the model sees both turns
-[m.type for m in agent.get_state(thread).values["messages"]]          # ['human', 'ai', 'human', 'ai']
+agent.invoke({"messages": [("user", "What is my name?")]}, thread)  # the model sees both turns
+[m.type for m in agent.get_state(thread).values["messages"]]  # ['human', 'ai', 'human', 'ai']
 ```
 
 | Checkpointer | Package | Use |
@@ -2777,10 +2777,10 @@ agent.invoke({"messages": [("user", "What is my name?")]}, thread)     # the mod
 | `PostgresSaver` / `AsyncPostgresSaver` | `langgraph-checkpoint-postgres` | Production; call `.setup()` once to create tables |
 
 ```python
-from langgraph.checkpoint.postgres import PostgresSaver   # pip install langgraph-checkpoint-postgres
+from langgraph.checkpoint.postgres import PostgresSaver  # pip install langgraph-checkpoint-postgres
 
 with PostgresSaver.from_conn_string("postgresql://app:secret@db:5432/app") as checkpointer:
-    checkpointer.setup()                                    # idempotent migrations
+    checkpointer.setup()  # idempotent migrations
     agent = create_agent("openai:gpt-5-mini", tools=[], checkpointer=checkpointer)
 ```
 
@@ -2797,7 +2797,7 @@ long_chat = [SystemMessage("Be brief.")] + [
     msg for i in range(6) for msg in (HumanMessage(f"question {i}"), AIMessage(f"answer {i}"))
 ]
 kept = trim_messages(long_chat, max_tokens=5, token_counter=len, strategy="last", include_system=True, start_on="human")
-[m.text for m in kept]   # ['Be brief.', 'question 4', 'answer 4', 'question 5', 'answer 5']
+[m.text for m in kept]  # ['Be brief.', 'question 4', 'answer 4', 'question 5', 'answer 5']
 ```
 
 `token_counter=len` counts messages, which keeps the example readable; in production pass the chat model (exact, provider tokenizer) or `"approximate"` (fast). `start_on="human"` prevents a trimmed history from starting with an orphaned AI or tool message, which some providers reject.
@@ -2838,7 +2838,7 @@ def remember(fact: str, runtime: ToolRuntime) -> str:
 
 memory_agent = create_agent("openai:gpt-5-mini", tools=[remember], store=store_mem)
 memory_agent.invoke({"messages": [("user", "Please contact me by email.")]})
-[item.value for item in store_mem.search(("users", "42", "facts"))]   # [{'fact': 'prefers email'}]
+[item.value for item in store_mem.search(("users", "42", "facts"))]  # [{'fact': 'prefers email'}]
 ```
 
 In real code the user id in the namespace comes from `runtime.context`, not a literal. `InMemoryStore(index={"embed": embeddings, "dims": 1536})` enables `store.search(namespace, query="...")` by meaning; production deployments use the Postgres-backed store.
@@ -2860,8 +2860,12 @@ from langchain_core.indexing import InMemoryRecordManager, index
 record_manager = InMemoryRecordManager(namespace="faq")
 record_manager.create_schema()
 kwargs = {"cleanup": "incremental", "source_id_key": "source", "key_encoder": "sha256"}
-index(FAQ_DOCS, record_manager, store, **kwargs)   # {'num_added': 4, 'num_updated': 0, 'num_skipped': 0, 'num_deleted': 0}
-index(FAQ_DOCS, record_manager, store, **kwargs)   # {'num_added': 0, 'num_updated': 0, 'num_skipped': 4, 'num_deleted': 0}
+index(
+    FAQ_DOCS, record_manager, store, **kwargs
+)  # {'num_added': 4, 'num_updated': 0, 'num_skipped': 0, 'num_deleted': 0}
+index(
+    FAQ_DOCS, record_manager, store, **kwargs
+)  # {'num_added': 0, 'num_updated': 0, 'num_skipped': 4, 'num_deleted': 0}
 index([edited_refund_doc], record_manager, store, **kwargs)
 # {'num_added': 1, 'num_updated': 0, 'num_skipped': 0, 'num_deleted': 2}
 ```
@@ -2939,18 +2943,18 @@ For finer control, the `langsmith` SDK (installed with `langchain`) adds three t
 from langsmith import Client, traceable, tracing_context
 
 
-@traceable(run_type="tool", name="crm_lookup")       # trace plain Python functions, not just Runnables
+@traceable(run_type="tool", name="crm_lookup")  # trace plain Python functions, not just Runnables
 def crm_lookup(customer_id: str) -> dict:
     return {"id": customer_id, "tier": "premium"}
 
 
-with tracing_context(enabled=False):                  # switch tracing off for a block (health checks, PII flows)
+with tracing_context(enabled=False):  # switch tracing off for a block (health checks, PII flows)
     chain.invoke({"text": "internal only"})
 
 with tracing_context(project_name="learn-langchain-batch", tags=["nightly"], metadata={"job": "reindex"}):
-    chain.batch(inputs)                               # route a block's traces to another project
+    chain.batch(inputs)  # route a block's traces to another project
 
-private = Client(hide_inputs=True, hide_outputs=True) # keep timings and structure, drop payloads
+private = Client(hide_inputs=True, hide_outputs=True)  # keep timings and structure, drop payloads
 ```
 
 ```mermaid
@@ -3056,7 +3060,9 @@ from app.fakes import scripted, tool_call
 
 
 def test_model_call_limit_ends_a_runaway_loop():
-    looping = scripted([AIMessage("", tool_calls=[tool_call("order_status", {"order_id": 1}, f"c{i}")]) for i in range(9)])
+    looping = scripted(
+        [AIMessage("", tool_calls=[tool_call("order_status", {"order_id": 1}, f"c{i}")]) for i in range(9)]
+    )
     agent = create_agent(looping, tools=[order_status], middleware=[ModelCallLimitMiddleware(run_limit=2)])
     messages = agent.invoke({"messages": [("user", "loop")]})["messages"]
     assert "limit" in messages[-1].text.lower()
@@ -3095,7 +3101,7 @@ The 0.75 is a real finding: "Production is down for all users!" contains no bug 
 QUESTIONS = [("how long do refunds take", "billing.md"), ("reset my password", "account.md")]
 retriever = KeywordRetriever(docs=FAQ_DOCS, k=2)
 hits = sum(any(d.metadata["source"] == src for d in retriever.invoke(q)) for q, src in QUESTIONS)
-print(f"recall@2: {hits / len(QUESTIONS):.2f}")    # recall@2: 1.00
+print(f"recall@2: {hits / len(QUESTIONS):.2f}")  # recall@2: 1.00
 ```
 
 | Evaluator type | Example | Cost | Use for |
@@ -3131,7 +3137,7 @@ cached_model = CountingRules(cache=InMemoryCache())
 chain = summary_chain(cached_model)
 for _ in range(3):
     chain.invoke({"text": "Cache this sentence. Not this one."})
-print(cached_model.calls)   # 1
+print(cached_model.calls)  # 1
 ```
 
 | Cache | Scope | Hit rate | Risk |
@@ -3501,13 +3507,13 @@ from fastapi.responses import StreamingResponse
 async def triage_stream(body: TextIn, request: Request, settings: SettingsDep) -> StreamingResponse:
     guard = make_input_guard(settings.max_input_chars)
     try:
-        payload = guard.invoke({"text": body.text})        # validate before the first byte
+        payload = guard.invoke({"text": body.text})  # validate before the first byte
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     async def frames():
         async for frame in triage_events(payload["text"]):
-            if await request.is_disconnected():            # stop paying for tokens nobody reads
+            if await request.is_disconnected():  # stop paying for tokens nobody reads
                 break
             yield frame
 
@@ -3717,13 +3723,13 @@ builder.add_edge("send", END)
 graph = builder.compile(checkpointer=InMemorySaver())
 
 config = {"configurable": {"thread_id": "ticket-9"}}
-graph.invoke({"text": "Refund for order 9 please.", "log": []}, config)   # pauses at review
-graph.invoke(Command(resume="yes"), config)                                # finishes
+graph.invoke({"text": "Refund for order 9 please.", "log": []}, config)  # pauses at review
+graph.invoke(Command(resume="yes"), config)  # finishes
 
-history = list(graph.get_state_history(config))                           # newest first
+history = list(graph.get_state_history(config))  # newest first
 before_review = next(h for h in history if h.next == ("review",))
 forked = graph.update_state(before_review.config, {"draft": "[billing] Edited by a human."})
-graph.invoke(None, forked)                                                 # re-runs from the fork
+graph.invoke(None, forked)  # re-runs from the fork
 ```
 
 Output:
@@ -3825,7 +3831,9 @@ def ask_billing(question: str) -> str:
     return result["messages"][-1].text
 
 
-supervisor = create_agent("openai:gpt-5-mini", tools=[ask_billing], system_prompt="Route billing questions to ask_billing.")
+supervisor = create_agent(
+    "openai:gpt-5-mini", tools=[ask_billing], system_prompt="Route billing questions to ask_billing."
+)
 
 
 def triage(state: AgentState) -> Command[Literal["billing", "general"]]:
@@ -3940,7 +3948,7 @@ async def main() -> None:
             "docs": {"url": "https://mcp.example.internal/mcp", "transport": "streamable_http"},
         }
     )
-    tools = await client.get_tools()                 # MCP tools from both servers as LangChain tools
+    tools = await client.get_tools()  # MCP tools from both servers as LangChain tools
     agent = create_agent("openai:gpt-5-mini", tools=tools)
     result = await agent.ainvoke({"messages": [("user", "Where is order 42?")]})
     print(result["messages"][-1].text)
@@ -4007,7 +4015,7 @@ from statistics import mean
 
 
 def make_target(chain):
-    def target(inputs: dict) -> dict:                # plain, JSON-serialisable outputs
+    def target(inputs: dict) -> dict:  # plain, JSON-serialisable outputs
         out = chain.invoke(inputs)
         return {"summary": out["summary"], "category": out["label"].category}
 
@@ -4053,7 +4061,7 @@ from langsmith import Client, evaluate
 
 client = Client()
 dataset = client.create_dataset("triage-golden", description="Labelled support tickets")
-client.create_examples(dataset_id=dataset.id, examples=DATASET)   # [{"inputs": {...}, "outputs": {...}}, ...]
+client.create_examples(dataset_id=dataset.id, examples=DATASET)  # [{"inputs": {...}, "outputs": {...}}, ...]
 
 evaluate(
     make_target(triage_chain(build_chat_model("openai:gpt-5-mini"))),
